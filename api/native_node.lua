@@ -106,10 +106,11 @@ function M.get_type(id) end
 function M.get_child_count(id, include_internal) end
 
 --- native_node.find_registered_ancestor(node_id) -> int
---- 从给定的节点 ID 向上查找第一个已注册的祖先节点。
---- 如果节点本身已注册，返回自己的 ID。
+--- 从给定的节点 ID 向上（含自身）查找第一个由 native_node.instantiate 创建的拥有型祖先。
+--- 通过 get_child_by_path / find_child_by_name 登记的引用节点会被跳过，
+--- 因此可用于从任意子节点定位其实体根节点。
 ---@param node_id integer 任意节点的 ObjectID（可以是未注册的）
----@return integer ancestor_id 已注册祖先节点的 ID，如果找不到返回 -1
+---@return integer ancestor_id 拥有型祖先节点的 ObjectID，如果找不到返回 -1
 function M.find_registered_ancestor(node_id) end
 
 --- native_node.set_parent(node_id, parent_node_id, keep_global_transform?) -> boolean

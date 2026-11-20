@@ -499,7 +499,10 @@ static int l_get_child_count(lua_State *p_L) {
 }
 
 // find_registered_ancestor(node_id) -> ancestor_id
-// 从给定的 ObjectID 向上查找第一个已注册的祖先节点。
+// 从给定节点向上（含自身）查找第一个由 native_node.instantiate 创建的拥有型祖先。
+// 约束：仅 NODE_OWNERSHIP_OWNED 记录会被命中；get_child_by_path / find_child_by_name
+// 产生的 NODE_OWNERSHIP_REFERENCE 引用记录会被跳过，避免子节点遮蔽实体根节点。
+// 返回：拥有型祖先的 ObjectID；节点无效或整条父链都没有拥有型节点时返回 -1。
 static int l_find_registered_ancestor(lua_State *p_L) {
 	const godot::ObjectID id = _read_object_id(p_L, 1);
 
@@ -511,13 +514,13 @@ static int l_find_registered_ancestor(lua_State *p_L) {
 		return 1;
 	}
 
-	// 向上遍历查找已注册的节点
+	// 向上遍历查找拥有型节点
 	godot::Node *current = node;
 	while (current != nullptr) {
 		godot::ObjectID current_id = godot::ObjectID(current->get_instance_id());
+		NodeRecord *rec = nodes.getptr(current_id);
 
-		// 检查当前节点是否已注册
-		if (nodes.has(current_id)) {
+		if (rec != nullptr && rec->ownership == NODE_OWNERSHIP_OWNED) {
 			lua_pushinteger(p_L, (int64_t)current_id);
 			return 1;
 		}
@@ -526,7 +529,7 @@ static int l_find_registered_ancestor(lua_State *p_L) {
 		current = current->get_parent();
 	}
 
-	// 没有找到已注册的祖先
+	// 没有找到拥有型祖先
 	lua_pushinteger(p_L, -1);
 	return 1;
 }
