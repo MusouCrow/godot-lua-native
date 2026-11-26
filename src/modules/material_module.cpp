@@ -332,13 +332,24 @@ static int l_set_material_overlay(lua_State *p_L) {
 	return 1;
 }
 
-// 对单个节点设置透明度：Decal 设置 albedo_mix（albedo_mix = 1 - transparency），
+// 对单个节点设置透明度：Decal 设置 albedo_mix 与 emission_energy，
 // 其余 GeometryInstance3D 设置 transparency。
+// Decal 基准 emission_energy 首次调用时存入 Node metadata，之后按 alpha 缩放，
+// 避免逐帧调用把基准值越乘越小；metadata 随节点销毁自动释放。
 // 返回：是否命中并修改了节点。
 static bool _set_node_transparency(godot::Node *p_node, float p_transparency) {
 	godot::Decal *decal = godot::Object::cast_to<godot::Decal>(p_node);
 	if (decal != nullptr) {
-		decal->set_albedo_mix(1.0f - p_transparency);
+		const float alpha = 1.0f - p_transparency;
+		const godot::StringName base_energy_meta("_luagd_base_emission_energy");
+
+		if (!decal->has_meta(base_energy_meta)) {
+			decal->set_meta(base_energy_meta, decal->get_emission_energy());
+		}
+
+		const double base_emission_energy = decal->get_meta(base_energy_meta);
+		decal->set_albedo_mix(alpha);
+		decal->set_emission_energy((float)(base_emission_energy * (double)alpha));
 		return true;
 	}
 
@@ -353,7 +364,7 @@ static bool _set_node_transparency(godot::Node *p_node, float p_transparency) {
 
 // set_transparency(node_id, transparency) -> count
 // 递归设置节点自身及其所有后代节点的透明度。
-// Decal 节点没有 transparency 属性，改为设置 albedo_mix。
+// Decal 节点没有 transparency 属性，改为设置 albedo_mix 与 emission_energy。
 static int l_set_transparency(lua_State *p_L) {
 	const godot::ObjectID node_id = _read_node_id(p_L, 1);
 	const double transparency = luaL_checknumber(p_L, 2);
