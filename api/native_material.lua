@@ -73,12 +73,19 @@ function M.set_material_overlay(node_id, material_path) end
 
 --- native_material.set_transparency(node_id, transparency) -> integer
 --- 递归设置节点自身及其所有后代节点的透明度（0.0=不透明，1.0=完全透明）。
---- Decal 节点没有 transparency 属性，改为设置 albedo_mix，并按透明度缩放 emission_energy；
---- 首次调用时把原始 emission_energy 存入节点 metadata，后续调用不会重复叠加。
+--- Decal 节点没有 transparency 属性，改为设置 albedo_mix；emission_energy 由 set_decal_emission_energy 独立控制。
 ---@param node_id integer 节点句柄
 ---@param transparency number 透明度值
 ---@return integer count 设置成功的节点数量
 function M.set_transparency(node_id, transparency) end
+
+--- native_material.set_decal_emission_energy(node_id, energy) -> integer
+--- 递归设置节点自身及其所有后代 Decal 节点的 emission_energy。
+--- 仅命中 Decal，其他节点类型忽略；energy 为绝对值，不做累乘。
+---@param node_id integer 节点句柄
+---@param energy number 自发光强度
+---@return integer count 设置成功的 Decal 节点数量
+function M.set_decal_emission_energy(node_id, energy) end
 
 --- native_material.enable_cast_shadow(node_id, enabled) -> integer
 --- 递归设置节点自身及其所有后代节点的阴影投射开关。

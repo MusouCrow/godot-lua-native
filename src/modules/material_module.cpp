@@ -332,24 +332,13 @@ static int l_set_material_overlay(lua_State *p_L) {
 	return 1;
 }
 
-// 对单个节点设置透明度：Decal 设置 albedo_mix 与 emission_energy，
-// 其余 GeometryInstance3D 设置 transparency。
-// Decal 基准 emission_energy 首次调用时存入 Node metadata，之后按 alpha 缩放，
-// 避免逐帧调用把基准值越乘越小；metadata 随节点销毁自动释放。
+// 对单个节点设置透明度：Decal 设置 albedo_mix，其余 GeometryInstance3D 设置 transparency。
+// Decal 的 emission_energy 由 set_decal_emission_energy 独立控制，本函数不修改。
 // 返回：是否命中并修改了节点。
 static bool _set_node_transparency(godot::Node *p_node, float p_transparency) {
 	godot::Decal *decal = godot::Object::cast_to<godot::Decal>(p_node);
 	if (decal != nullptr) {
-		const float alpha = 1.0f - p_transparency;
-		const godot::StringName base_energy_meta("_luagd_base_emission_energy");
-
-		if (!decal->has_meta(base_energy_meta)) {
-			decal->set_meta(base_energy_meta, decal->get_emission_energy());
-		}
-
-		const double base_emission_energy = decal->get_meta(base_energy_meta);
-		decal->set_albedo_mix(alpha);
-		decal->set_emission_energy((float)(base_emission_energy * (double)alpha));
+		decal->set_albedo_mix(1.0f - p_transparency);
 		return true;
 	}
 
@@ -364,7 +353,7 @@ static bool _set_node_transparency(godot::Node *p_node, float p_transparency) {
 
 // set_transparency(node_id, transparency) -> count
 // 递归设置节点自身及其所有后代节点的透明度。
-// Decal 节点没有 transparency 属性，改为设置 albedo_mix 与 emission_energy。
+// Decal 节点没有 transparency 属性，改为设置 albedo_mix。
 static int l_set_transparency(lua_State *p_L) {
 	const godot::ObjectID node_id = _read_node_id(p_L, 1);
 	const double transparency = luaL_checknumber(p_L, 2);
@@ -391,6 +380,47 @@ static int l_set_transparency(lua_State *p_L) {
 	const float transparency_f = (float)transparency;
 	int count = _apply_node_to_self_and_descendants(root_node, [transparency_f](godot::Node *node) {
 		return _set_node_transparency(node, transparency_f);
+	});
+
+	lua_pushinteger(p_L, count);
+	return 1;
+}
+
+// set_decal_emission_energy(node_id, energy) -> count
+// 递归设置节点自身及其所有后代 Decal 节点的 emission_energy。
+// 仅命中 Decal，其他节点类型忽略；energy 为绝对值，不做累乘。
+static int l_set_decal_emission_energy(lua_State *p_L) {
+	const godot::ObjectID node_id = _read_node_id(p_L, 1);
+	const double energy = luaL_checknumber(p_L, 2);
+
+	if (node_id.is_null()) {
+		godot::UtilityFunctions::printerr("native_material.set_decal_emission_energy: node id is 0");
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+
+	godot::Node3D *root_node_3d = node_resolve(node_id);
+	if (root_node_3d == nullptr) {
+		godot::UtilityFunctions::printerr("native_material.set_decal_emission_energy: node is no longer valid, id ", node_id);
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+
+	godot::Node *root_node = godot::Object::cast_to<godot::Node>(root_node_3d);
+	if (root_node == nullptr) {
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+
+	const float energy_f = (float)energy;
+	int count = _apply_node_to_self_and_descendants(root_node, [energy_f](godot::Node *node) {
+		godot::Decal *decal = godot::Object::cast_to<godot::Decal>(node);
+		if (decal == nullptr) {
+			return false;
+		}
+
+		decal->set_emission_energy(energy_f);
+		return true;
 	});
 
 	lua_pushinteger(p_L, count);
@@ -524,6 +554,7 @@ static const luaL_Reg material_funcs[] = {
 	{"set_material_override", l_set_material_override},
 	{"set_material_overlay", l_set_material_overlay},
 	{"set_transparency", l_set_transparency},
+	{"set_decal_emission_energy", l_set_decal_emission_energy},
 	{"enable_cast_shadow", l_enable_cast_shadow},
 	{"duplicate_materials", l_duplicate_materials},
 	{nullptr, nullptr}
