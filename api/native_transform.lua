@@ -61,6 +61,18 @@ function M.set_rotation(id, x, y, z, is_global) end
 ---@return number z
 function M.get_rotation(id, is_global) end
 
+--- native_transform.set_rotation_2d(id, degrees) -> void
+--- 设置 Control 节点绕 pivot 的旋转（度数）。
+---@param id integer 节点句柄，必须是 Control
+---@param degrees number 旋转角度（度数，正值顺时针）
+function M.set_rotation_2d(id, degrees) end
+
+--- native_transform.get_rotation_2d(id) -> number
+--- 获取 Control 节点绕 pivot 的旋转（度数）。
+---@param id integer 节点句柄，必须是 Control
+---@return number degrees 旋转角度（度数）；节点不是 Control 时返回 0
+function M.get_rotation_2d(id) end
+
 --- native_transform.look_at(id, target_x, target_y, target_z, use_model_front) -> void
 --- 使节点朝向目标位置。
 ---@param id integer 节点句柄

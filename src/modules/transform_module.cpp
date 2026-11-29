@@ -229,6 +229,38 @@ static int l_get_rotation(lua_State *p_L) {
 	return 3;
 }
 
+// set_rotation_2d(node_id, degrees) -> void
+// 设置 Control 节点绕 pivot 的旋转（度数）。
+static int l_set_rotation_2d(lua_State *p_L) {
+	const godot::ObjectID node_id = _read_node_id(p_L, 1);
+	const double degrees = luaL_checknumber(p_L, 2);
+
+	godot::Control *control = _try_resolve_control(node_id);
+	if (control == nullptr) {
+		godot::UtilityFunctions::printerr("native_transform.set_rotation_2d: node is not Control, id=", (uint64_t)node_id);
+		return 0;
+	}
+
+	control->set_rotation_degrees((float)degrees);
+	return 0;
+}
+
+// get_rotation_2d(node_id) -> degrees
+// 获取 Control 节点绕 pivot 的旋转（度数）。
+static int l_get_rotation_2d(lua_State *p_L) {
+	const godot::ObjectID node_id = _read_node_id(p_L, 1);
+
+	godot::Control *control = _try_resolve_control(node_id);
+	if (control == nullptr) {
+		godot::UtilityFunctions::printerr("native_transform.get_rotation_2d: node is not Control, id=", (uint64_t)node_id);
+		lua_pushnumber(p_L, 0.0);
+		return 1;
+	}
+
+	lua_pushnumber(p_L, control->get_rotation_degrees());
+	return 1;
+}
+
 // look_at(node_id, target_x, target_y, target_z, use_model_front) -> void
 // 使节点朝向目标位置。
 static int l_look_at(lua_State *p_L) {
@@ -277,6 +309,8 @@ static const luaL_Reg transform_funcs[] = {
 	{"set_scale", l_set_scale},
 	{"set_rotation", l_set_rotation},
 	{"get_rotation", l_get_rotation},
+	{"set_rotation_2d", l_set_rotation_2d},
+	{"get_rotation_2d", l_get_rotation_2d},
 	{"look_at", l_look_at},
 	{"get_forward", l_get_forward},
 	{nullptr, nullptr}
