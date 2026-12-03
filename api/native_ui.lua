@@ -102,4 +102,48 @@ function M.set_texture(handle, texture_path) end
 ---@return boolean ok 是否设置成功；节点无效或主题加载失败时返回 false
 function M.set_theme(handle, theme_path) end
 
+-- ============================================================================
+-- Line2D
+-- ============================================================================
+
+--- native_ui.set_line_point_count(handle, count) -> void
+--- 设置 Line2D 的点数量。
+---@param handle integer native_node 节点句柄
+---@param count integer 点数量
+function M.set_line_point_count(handle, count) end
+
+--- native_ui.get_line_point_count(handle) -> integer
+--- 获取 Line2D 的点数量。
+---@param handle integer native_node 节点句柄
+---@return integer count 点数量；节点无效时返回 0
+function M.get_line_point_count(handle) end
+
+--- native_ui.set_line_point_position(handle, index, x, y) -> void
+--- 设置 Line2D 指定点的坐标，索引从 0 开始。
+---@param handle integer native_node 节点句柄
+---@param index integer 点索引（从 0 开始）
+---@param x number X 坐标
+---@param y number Y 坐标
+function M.set_line_point_position(handle, index, x, y) end
+
+--- native_ui.get_line_point_position(handle, index) -> number, number
+--- 获取 Line2D 指定点的坐标，索引从 0 开始。
+---@param handle integer native_node 节点句柄
+---@param index integer 点索引（从 0 开始）
+---@return number x X 坐标；节点无效时返回 0.0
+---@return number y Y 坐标；节点无效时返回 0.0
+function M.get_line_point_position(handle, index) end
+
+--- native_ui.set_line_width(handle, width) -> void
+--- 设置 Line2D 的线宽。
+---@param handle integer native_node 节点句柄
+---@param width number 线宽
+function M.set_line_width(handle, width) end
+
+--- native_ui.get_line_width(handle) -> number
+--- 获取 Line2D 的线宽。
+---@param handle integer native_node 节点句柄
+---@return number width 线宽；节点无效时返回 0.0
+function M.get_line_width(handle) end
+
 return M

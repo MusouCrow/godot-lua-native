@@ -4,6 +4,7 @@
 
 #include <godot_cpp/classes/canvas_item.hpp>
 #include <godot_cpp/classes/control.hpp>
+#include <godot_cpp/classes/line2d.hpp>
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/range.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
@@ -117,6 +118,29 @@ static godot::RichTextLabel *_resolve_rich_text_label(godot::ObjectID p_id, cons
 	}
 
 	return rich_text_label;
+}
+
+// 解析 Line2D 节点。
+// 返回：节点对象；句柄为空、对象不存在或类型不符时返回 nullptr。
+static godot::Line2D *_resolve_line2d(godot::ObjectID p_id, const char *p_func_name) {
+	if (p_id.is_null()) {
+		godot::UtilityFunctions::printerr("native_ui.", p_func_name, ": handle is null");
+		return nullptr;
+	}
+
+	godot::Node *node = node_resolve_any(p_id);
+	if (node == nullptr) {
+		godot::UtilityFunctions::printerr("native_ui.", p_func_name, ": node is no longer valid, handle=", (uint64_t)p_id);
+		return nullptr;
+	}
+
+	godot::Line2D *line2d = godot::Object::cast_to<godot::Line2D>(node);
+	if (line2d == nullptr) {
+		godot::UtilityFunctions::printerr("native_ui.", p_func_name, ": node is not a Line2D, handle=", (uint64_t)p_id);
+		return nullptr;
+	}
+
+	return line2d;
 }
 
 // get_visible(handle) -> bool
@@ -375,6 +399,133 @@ static int l_set_theme(lua_State *p_L) {
 	return 1;
 }
 
+// ============================================================================
+// Line2D
+// ============================================================================
+
+// set_line_point_count(handle, count) -> void
+// 设置 Line2D 的点数量。
+static int l_set_line_point_count(lua_State *p_L) {
+	int argc = lua_gettop(p_L);
+	if (argc < 2) {
+		godot::UtilityFunctions::printerr("native_ui.set_line_point_count: expected 2 args (handle, count), got ", argc);
+		return 0;
+	}
+
+	const godot::ObjectID id = _read_object_id(p_L, 1);
+	int32_t count = (int32_t)luaL_checkinteger(p_L, 2);
+
+	godot::Line2D *line2d = _resolve_line2d(id, "set_line_point_count");
+	if (line2d == nullptr) {
+		return 0;
+	}
+
+	if (count < 0) {
+		count = 0;
+	}
+	line2d->clear_points();
+	for (int32_t i = 0; i < count; i++) {
+		line2d->add_point(godot::Vector2());
+	}
+	return 0;
+}
+
+// get_line_point_count(handle) -> integer
+// 获取 Line2D 的点数量。
+// 返回：节点无效时返回 0。
+static int l_get_line_point_count(lua_State *p_L) {
+	const godot::ObjectID id = _read_object_id(p_L, 1);
+
+	godot::Line2D *line2d = _resolve_line2d(id, "get_line_point_count");
+	if (line2d == nullptr) {
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+
+	lua_pushinteger(p_L, line2d->get_point_count());
+	return 1;
+}
+
+// set_line_point_position(handle, index, x, y) -> void
+// 设置 Line2D 指定点的坐标，索引从 0 开始。
+static int l_set_line_point_position(lua_State *p_L) {
+	int argc = lua_gettop(p_L);
+	if (argc < 4) {
+		godot::UtilityFunctions::printerr("native_ui.set_line_point_position: expected 4 args (handle, index, x, y), got ", argc);
+		return 0;
+	}
+
+	const godot::ObjectID id = _read_object_id(p_L, 1);
+	const int32_t index = (int32_t)luaL_checkinteger(p_L, 2);
+	const double x = luaL_checknumber(p_L, 3);
+	const double y = luaL_checknumber(p_L, 4);
+
+	godot::Line2D *line2d = _resolve_line2d(id, "set_line_point_position");
+	if (line2d == nullptr) {
+		return 0;
+	}
+
+	line2d->set_point_position(index, godot::Vector2((float)x, (float)y));
+	return 0;
+}
+
+// get_line_point_position(handle, index) -> x, y
+// 获取 Line2D 指定点的坐标，索引从 0 开始。
+// 返回：节点无效时返回 0.0, 0.0。
+static int l_get_line_point_position(lua_State *p_L) {
+	const godot::ObjectID id = _read_object_id(p_L, 1);
+	const int32_t index = (int32_t)luaL_checkinteger(p_L, 2);
+
+	godot::Line2D *line2d = _resolve_line2d(id, "get_line_point_position");
+	if (line2d == nullptr) {
+		lua_pushnumber(p_L, 0.0);
+		lua_pushnumber(p_L, 0.0);
+		return 2;
+	}
+
+	const godot::Vector2 point = line2d->get_point_position(index);
+	lua_pushnumber(p_L, point.x);
+	lua_pushnumber(p_L, point.y);
+	return 2;
+}
+
+// set_line_width(handle, width) -> void
+// 设置 Line2D 的线宽。
+static int l_set_line_width(lua_State *p_L) {
+	int argc = lua_gettop(p_L);
+	if (argc < 2) {
+		godot::UtilityFunctions::printerr("native_ui.set_line_width: expected 2 args (handle, width), got ", argc);
+		return 0;
+	}
+
+	const godot::ObjectID id = _read_object_id(p_L, 1);
+	const double width = luaL_checknumber(p_L, 2);
+
+	godot::Line2D *line2d = _resolve_line2d(id, "set_line_width");
+	if (line2d == nullptr) {
+		return 0;
+	}
+
+	line2d->set_width((float)width);
+	return 0;
+}
+
+// get_line_width(handle) -> number
+// 获取 Line2D 的线宽。
+// 返回：节点无效时返回 0.0。
+static int l_get_line_width(lua_State *p_L) {
+	const godot::ObjectID id = _read_object_id(p_L, 1);
+
+	godot::Line2D *line2d = _resolve_line2d(id, "get_line_width");
+	if (line2d == nullptr) {
+		lua_pushnumber(p_L, 0.0);
+		return 1;
+	}
+
+	lua_pushnumber(p_L, line2d->get_width());
+	return 1;
+}
+
 static const luaL_Reg ui_funcs[] = {
 	{"get_visible", l_get_visible},
 	{"set_visible", l_set_visible},
@@ -387,6 +538,12 @@ static const luaL_Reg ui_funcs[] = {
 	{"get_font_size", l_get_font_size},
 	{"set_texture", l_set_texture},
 	{"set_theme", l_set_theme},
+	{"set_line_point_count", l_set_line_point_count},
+	{"get_line_point_count", l_get_line_point_count},
+	{"set_line_point_position", l_set_line_point_position},
+	{"get_line_point_position", l_get_line_point_position},
+	{"set_line_width", l_set_line_width},
+	{"get_line_width", l_get_line_width},
 	{nullptr, nullptr}
 };
 

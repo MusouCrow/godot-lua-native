@@ -3,6 +3,7 @@
 #include "node_module.h"
 
 #include <godot_cpp/classes/control.hpp>
+#include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/core/object_id.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -48,6 +49,21 @@ static godot::Control *_try_resolve_control(godot::ObjectID p_id) {
 	return godot::Object::cast_to<godot::Control>(node);
 }
 
+// 尝试解析为 Node2D（如 Line2D）。
+// 返回：成功返回 Node2D 指针；句柄为空或类型不符时返回 nullptr（不输出错误）。
+static godot::Node2D *_try_resolve_node2d(godot::ObjectID p_id) {
+	if (p_id.is_null()) {
+		return nullptr;
+	}
+
+	godot::Node *node = node_resolve_any(p_id);
+	if (node == nullptr) {
+		return nullptr;
+	}
+
+	return godot::Object::cast_to<godot::Node2D>(node);
+}
+
 // set_position(node_id, x, y, z?, is_global?) -> void
 // 设置节点位置。
 // Node3D: 需要 x, y, z 三个参数，第 5 个参数为 is_global。
@@ -88,7 +104,24 @@ static int l_set_position(lua_State *p_L) {
 		return 0;
 	}
 
-	godot::UtilityFunctions::printerr("native_transform.set_position: node is not Node3D or Control, id=", (uint64_t)node_id);
+	// 尝试 Node2D
+	godot::Node2D *node2d = _try_resolve_node2d(node_id);
+	if (node2d != nullptr) {
+		const double x = luaL_checknumber(p_L, 2);
+		const double y = luaL_checknumber(p_L, 3);
+		// 兼容 (id, x, y, is_global) 与 (id, x, y, z, is_global) 两种调用
+		const bool is_global = lua_gettop(p_L) >= 5 ? lua_toboolean(p_L, 5) : lua_toboolean(p_L, 4);
+
+		const godot::Vector2 position((float)x, (float)y);
+		if (is_global) {
+			node2d->set_global_position(position);
+		} else {
+			node2d->set_position(position);
+		}
+		return 0;
+	}
+
+	godot::UtilityFunctions::printerr("native_transform.set_position: node is not Node3D, Control or Node2D, id=", (uint64_t)node_id);
 	return 0;
 }
 
@@ -118,7 +151,16 @@ static int l_get_position(lua_State *p_L) {
 		return 2;
 	}
 
-	godot::UtilityFunctions::printerr("native_transform.get_position: node is not Node3D or Control, id=", (uint64_t)node_id);
+	// 尝试 Node2D
+	godot::Node2D *node2d = _try_resolve_node2d(node_id);
+	if (node2d != nullptr) {
+		const godot::Vector2 position = is_global ? node2d->get_global_position() : node2d->get_position();
+		lua_pushnumber(p_L, position.x);
+		lua_pushnumber(p_L, position.y);
+		return 2;
+	}
+
+	godot::UtilityFunctions::printerr("native_transform.get_position: node is not Node3D, Control or Node2D, id=", (uint64_t)node_id);
 	return 0;
 }
 
@@ -149,7 +191,16 @@ static int l_get_scale(lua_State *p_L) {
 		return 2;
 	}
 
-	godot::UtilityFunctions::printerr("native_transform.get_scale: node is not Node3D or Control, id=", (uint64_t)node_id);
+	// 尝试 Node2D
+	godot::Node2D *node2d = _try_resolve_node2d(node_id);
+	if (node2d != nullptr) {
+		const godot::Vector2 scale = node2d->get_scale();
+		lua_pushnumber(p_L, scale.x);
+		lua_pushnumber(p_L, scale.y);
+		return 2;
+	}
+
+	godot::UtilityFunctions::printerr("native_transform.get_scale: node is not Node3D, Control or Node2D, id=", (uint64_t)node_id);
 	return 0;
 }
 
@@ -182,7 +233,18 @@ static int l_set_scale(lua_State *p_L) {
 		return 0;
 	}
 
-	godot::UtilityFunctions::printerr("native_transform.set_scale: node is not Node3D or Control, id=", (uint64_t)node_id);
+	// 尝试 Node2D
+	godot::Node2D *node2d = _try_resolve_node2d(node_id);
+	if (node2d != nullptr) {
+		const double x = luaL_checknumber(p_L, 2);
+		const double y = luaL_checknumber(p_L, 3);
+
+		const godot::Vector2 scale((float)x, (float)y);
+		node2d->set_scale(scale);
+		return 0;
+	}
+
+	godot::UtilityFunctions::printerr("native_transform.set_scale: node is not Node3D, Control or Node2D, id=", (uint64_t)node_id);
 	return 0;
 }
 
