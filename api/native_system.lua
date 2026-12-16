@@ -42,4 +42,19 @@ function M.get_unique_id() end
 ---@return string locale 宿主操作系统的区域设置字符串
 function M.get_locale() end
 
+--- native_system.globalize_path(path) -> string
+--- 将 res://、user:// 等 Godot 虚拟路径转换为宿主机绝对路径。
+--- 路径为空、无效或主线程检查失败时返回空串。
+---@param path string Godot 路径
+---@return string absolute_path 宿主机绝对路径
+function M.globalize_path(path) end
+
+--- native_system.capture_frame(path_template) -> boolean
+--- 设置 RenderDoc 截帧路径模板并触发下一渲染帧截取。
+--- path_template 为不含扩展名的路径模板，RenderDoc 会自动追加帧号与 .rdc 后缀。
+--- RenderDoc 必须在进程启动时注入；未注入、正在截帧或参数无效时返回 false。
+---@param path_template string 截帧文件路径模板
+---@return boolean accepted 截帧请求是否被受理
+function M.capture_frame(path_template) end
+
 return M

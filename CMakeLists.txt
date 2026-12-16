@@ -110,12 +110,14 @@ add_library(${EXTENSION_NAME} SHARED ${EXTENSION_SOURCES})
 
 target_include_directories(${EXTENSION_NAME} PRIVATE
 				${CMAKE_CURRENT_SOURCE_DIR}/src
+				${CMAKE_CURRENT_SOURCE_DIR}/thirdparty
 				${LUA_DIR}
 )
 
 target_link_libraries(${EXTENSION_NAME} PRIVATE
 				godot-cpp
 				lua
+				${CMAKE_DL_LIBS}
 )
 
 set_target_properties(${EXTENSION_NAME} PROPERTIES
