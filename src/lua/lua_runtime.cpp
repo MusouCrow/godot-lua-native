@@ -19,6 +19,7 @@
 #include "../modules/collision_module.h"
 #include "../modules/camera_module.h"
 #include "../modules/material_module.h"
+#include "../modules/scene_module.h"
 #include "../modules/res_module.h"
 #include "../modules/debug_draw_module.h"
 #include "../modules/skeleton_module.h"
@@ -161,6 +162,10 @@ bool LuaRuntime::initialize() {
 	luaL_requiref(state, "native_material", luaopen_native_material, 0);
 	lua_pop(state, 1);
 
+	// 注册 native_scene 模块
+	luaL_requiref(state, "native_scene", luaopen_native_scene, 0);
+	lua_pop(state, 1);
+
 	// 注册 native_res 模块
 	luaL_requiref(state, "native_res", luaopen_native_res, 0);
 	lua_pop(state, 1);
@@ -204,6 +209,7 @@ void LuaRuntime::shutdown() {
 	anim_cleanup();
 	ai_cleanup();
 	node_cleanup();
+	scene_cleanup();
 	network_cleanup();
 	file_cleanup();
 	lua_signal_binding_cleanup(state);

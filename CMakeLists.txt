@@ -95,6 +95,7 @@ set(EXTENSION_SOURCES
 				src/modules/collision_module.cpp
 				src/modules/camera_module.cpp
 				src/modules/material_module.cpp
+				src/modules/scene_module.cpp
 			src/modules/res_module.cpp
 				src/modules/debug_draw_module.cpp
 				src/modules/skeleton_module.cpp
