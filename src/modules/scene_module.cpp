@@ -5,9 +5,11 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/core/object_id.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/vector3.hpp>
 
 extern "C" {
 #include <lua.h>
@@ -83,11 +85,18 @@ static int l_init_field(lua_State *p_L) {
 			"set_pcg_material_param_float");
 	const godot::StringName decal_method(
 			"set_pcg_decal_emission_energy");
+	const godot::StringName wall_count_method("get_wall_segment_count");
+	const godot::StringName wall_endpoints_method(
+			"get_wall_segment_endpoints");
+	const godot::StringName wall_opacity_method("set_wall_opacity");
 	if (!node->has_method(material_method)
-			|| !node->has_method(decal_method)) {
+			|| !node->has_method(decal_method)
+			|| !node->has_method(wall_count_method)
+			|| !node->has_method(wall_endpoints_method)
+			|| !node->has_method(wall_opacity_method)) {
 		godot::UtilityFunctions::printerr(
-				"native_scene.init_field: node does not expose PCG "
-				"material/decal interfaces, id ", field_id);
+				"native_scene.init_field: node does not expose field "
+				"render interfaces, id ", field_id);
 		lua_pushboolean(p_L, false);
 		return 1;
 	}
@@ -161,10 +170,102 @@ static int l_set_pcg_decal_emission_energy(lua_State *p_L) {
 	return 1;
 }
 
+// get_wall_segment_count() -> integer
+// 获取当前相机地面可视范围内预处理墙线段数量；未绑定时返回 0。
+static int l_get_wall_segment_count(lua_State *p_L) {
+	if (!ensure_main_thread("native_scene.get_wall_segment_count")) {
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+
+	godot::Node *field = _resolve_field("get_wall_segment_count");
+	if (field == nullptr) {
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+
+	const godot::Variant result = field->call(
+			godot::StringName("get_wall_segment_count"));
+	if (result.get_type() != godot::Variant::INT
+			&& result.get_type() != godot::Variant::FLOAT) {
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+	lua_pushinteger(p_L, (int64_t)result);
+	return 1;
+}
+
+// get_wall_segment_endpoints(index) -> ax, ay, az, bx, by, bz or nil
+// 按索引返回当前相机地面可视范围内墙线段两端点世界坐标；非法索引返回 nil。
+static int l_get_wall_segment_endpoints(lua_State *p_L) {
+	if (!ensure_main_thread("native_scene.get_wall_segment_endpoints")) {
+		lua_pushnil(p_L);
+		return 1;
+	}
+
+	const int64_t index = luaL_checkinteger(p_L, 1);
+	godot::Node *field = _resolve_field("get_wall_segment_endpoints");
+	if (field == nullptr) {
+		lua_pushnil(p_L);
+		return 1;
+	}
+
+	const godot::Variant result = field->call(
+			godot::StringName("get_wall_segment_endpoints"), (int)index);
+	if (result.get_type() != godot::Variant::PACKED_VECTOR3_ARRAY) {
+		lua_pushnil(p_L);
+		return 1;
+	}
+	const godot::PackedVector3Array endpoints = result;
+	if (endpoints.size() != 2) {
+		lua_pushnil(p_L);
+		return 1;
+	}
+	const godot::Vector3 point_a = endpoints[0];
+	const godot::Vector3 point_b = endpoints[1];
+	lua_pushnumber(p_L, point_a.x);
+	lua_pushnumber(p_L, point_a.y);
+	lua_pushnumber(p_L, point_a.z);
+	lua_pushnumber(p_L, point_b.x);
+	lua_pushnumber(p_L, point_b.y);
+	lua_pushnumber(p_L, point_b.z);
+	return 6;
+}
+
+// set_wall_opacity(opacity) -> integer
+// 设置全局背面墙消隐强度（0..1，实际范围受 FieldMaterial 参数限制），
+// 返回成功写入的 tiled 材质副本数量。
+static int l_set_wall_opacity(lua_State *p_L) {
+	if (!ensure_main_thread("native_scene.set_wall_opacity")) {
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+
+	const double opacity = luaL_checknumber(p_L, 1);
+	godot::Node *field = _resolve_field("set_wall_opacity");
+	if (field == nullptr) {
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+
+	const godot::Variant result = field->call(
+			godot::StringName("set_wall_opacity"), opacity);
+	if (result.get_type() != godot::Variant::INT
+			&& result.get_type() != godot::Variant::FLOAT) {
+		lua_pushinteger(p_L, 0);
+		return 1;
+	}
+	lua_pushinteger(p_L, (int64_t)result);
+	return 1;
+}
+
 static const luaL_Reg scene_funcs[] = {
 	{"init_field", l_init_field},
 	{"set_pcg_material_param_float", l_set_pcg_material_param_float},
 	{"set_pcg_decal_emission_energy", l_set_pcg_decal_emission_energy},
+	{"get_wall_segment_count", l_get_wall_segment_count},
+	{"get_wall_segment_endpoints", l_get_wall_segment_endpoints},
+	{"set_wall_opacity", l_set_wall_opacity},
 	{nullptr, nullptr}
 };
 
