@@ -5,6 +5,7 @@
 #include <godot_cpp/core/math.hpp>
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/core/object_id.hpp>
+#include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
@@ -109,6 +110,30 @@ static int l_set_speed_scale(lua_State *p_L) {
 	}
 
 	particles->set_speed_scale(speed_scale);
+	_push_bool(p_L, true);
+	return 1;
+}
+
+// set_visibility_aabb(node_id, pos_x, pos_y, pos_z, size_x, size_y, size_z) -> bool
+// 设置粒子节点的 visibility_aabb（节点局部坐标系下的 AABB）。
+static int l_set_visibility_aabb(lua_State *p_L) {
+	const godot::ObjectID node_id = _read_node_id(p_L, 1);
+	const float pos_x = (float)luaL_checknumber(p_L, 2);
+	const float pos_y = (float)luaL_checknumber(p_L, 3);
+	const float pos_z = (float)luaL_checknumber(p_L, 4);
+	const float size_x = (float)luaL_checknumber(p_L, 5);
+	const float size_y = (float)luaL_checknumber(p_L, 6);
+	const float size_z = (float)luaL_checknumber(p_L, 7);
+	godot::GPUParticles3D *particles = _resolve_particles(node_id, "set_visibility_aabb");
+	if (particles == nullptr) {
+		_push_bool(p_L, false);
+		return 1;
+	}
+
+	particles->set_visibility_aabb(godot::AABB(
+		godot::Vector3(pos_x, pos_y, pos_z),
+		godot::Vector3(size_x, size_y, size_z)
+	));
 	_push_bool(p_L, true);
 	return 1;
 }
@@ -236,6 +261,7 @@ static const luaL_Reg particles_funcs[] = {
 	{"clear", l_clear},
 	{"emit_particle", l_emit_particle},
 	{"set_speed_scale", l_set_speed_scale},
+	{"set_visibility_aabb", l_set_visibility_aabb},
 	{"is_playing", l_is_playing},
 	{"is_alive", l_is_alive},
 	{nullptr, nullptr}

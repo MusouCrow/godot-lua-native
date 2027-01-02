@@ -57,6 +57,18 @@ function M.emit_particle(node_id, pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, r, g
 ---@return boolean success 是否成功
 function M.set_speed_scale(node_id, speed_scale) end
 
+--- native_particles.set_visibility_aabb(node_id, pos_x, pos_y, pos_z, size_x, size_y, size_z) -> bool
+--- 设置粒子节点的 visibility_aabb（粒子节点局部坐标系下的 AABB），用于控制可视/剔除范围。
+---@param node_id integer native_node 返回的粒子节点 id
+---@param pos_x number AABB 起点 X
+---@param pos_y number AABB 起点 Y
+---@param pos_z number AABB 起点 Z
+---@param size_x number AABB X 轴尺寸
+---@param size_y number AABB Y 轴尺寸
+---@param size_z number AABB Z 轴尺寸
+---@return boolean success 是否成功
+function M.set_visibility_aabb(node_id, pos_x, pos_y, pos_z, size_x, size_y, size_z) end
+
 --- native_particles.is_playing(node_id) -> bool
 --- 查询当前是否仍在发射新粒子。
 ---@param node_id integer native_node 返回的粒子节点 id
